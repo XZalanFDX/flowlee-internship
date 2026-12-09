@@ -1,0 +1,21 @@
+{
+  "name": "flowlee-internship",
+  "version": "1.0.0",
+  "description": "The projet on Erasmus+ 2026 december",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/XZalanFDX/flowlee-internship.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/XZalanFDX/flowlee-internship/issues"
+  },
+  "homepage": "https://github.com/XZalanFDX/flowlee-internship#readme"
+}
