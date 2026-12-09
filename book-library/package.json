@@ -1,0 +1,16 @@
+{
+  "name": "book-library",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "services/*",
+    "infra"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=@book-library/web",
+    "dev:web": "npm run dev --workspace=@book-library/web",
+    "build:web": "npm run build --workspace=@book-library/web",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  }
+}

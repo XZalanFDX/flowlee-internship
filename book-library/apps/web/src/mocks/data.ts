@@ -1,0 +1,97 @@
+import type { Book } from '@book-library/shared';
+
+export const SEED_BOOKS: readonly Book[] = [
+  {
+    bookId: 'book-01',
+    title: 'Atomic Habits',
+    author: 'James Clear',
+    status: 'finished',
+    notes: 'Great framework for building small daily routines and breaking bad habits.',
+    createdAt: '2026-11-01T09:00:00.000Z',
+    updatedAt: '2026-11-18T14:20:00.000Z',
+  },
+  {
+    bookId: 'book-02',
+    title: 'Clean Architecture',
+    author: 'Robert C. Martin',
+    status: 'reading',
+    notes: 'Chapters on dependency inversion and component boundaries are especially relevant.',
+    createdAt: '2026-11-03T11:15:00.000Z',
+    updatedAt: '2026-12-02T16:45:00.000Z',
+  },
+  {
+    bookId: 'book-03',
+    title: 'Designing Data-Intensive Applications',
+    author: 'Martin Kleppmann',
+    status: 'reading',
+    notes: 'Currently on Chapter 7: Transactions and weak isolation levels.',
+    createdAt: '2026-10-15T08:30:00.000Z',
+    updatedAt: '2026-12-05T19:10:00.000Z',
+  },
+  {
+    bookId: 'book-04',
+    title: 'Dune',
+    author: 'Frank Herbert',
+    status: 'finished',
+    notes: 'Classic sci-fi world-building with memorable political intrigue.',
+    createdAt: '2026-09-20T18:00:00.000Z',
+    updatedAt: '2026-10-12T21:00:00.000Z',
+  },
+  {
+    bookId: 'book-05',
+    title: 'Project Hail Mary',
+    author: 'Andy Weir',
+    status: 'finished',
+    notes: 'Fast-paced problem solving and an unforgettable friendship.',
+    createdAt: '2026-10-02T12:00:00.000Z',
+    updatedAt: '2026-10-25T20:30:00.000Z',
+  },
+  {
+    bookId: 'book-06',
+    title: 'Refactoring',
+    author: 'Martin Fowler',
+    status: 'to_read',
+    notes: 'Recommended for improving legacy TypeScript and Node codebases.',
+    createdAt: '2026-11-10T10:00:00.000Z',
+    updatedAt: '2026-11-10T10:00:00.000Z',
+  },
+  {
+    bookId: 'book-07',
+    title: 'Sapiens: A Brief History of Humankind',
+    author: 'Yuval Noah Harari',
+    status: 'to_read',
+    createdAt: '2026-11-14T15:40:00.000Z',
+    updatedAt: '2026-11-14T15:40:00.000Z',
+  },
+  {
+    bookId: 'book-08',
+    title: 'The Hobbit',
+    author: 'J.R.R. Tolkien',
+    status: 'finished',
+    notes: 'Cozy adventure and a timeless comfort read.',
+    createdAt: '2026-08-05T17:20:00.000Z',
+    updatedAt: '2026-08-29T22:00:00.000Z',
+  },
+  {
+    bookId: 'book-09',
+    title: 'The Pragmatic Programmer',
+    author: 'David Thomas, Andrew Hunt',
+    status: 'reading',
+    notes: 'Re-reading the 20th anniversary edition; tracer bullets and orthogonality.',
+    createdAt: '2026-11-22T09:30:00.000Z',
+    updatedAt: '2026-12-01T13:05:00.000Z',
+  },
+  {
+    bookId: 'book-10',
+    title: 'Thinking, Fast and Slow',
+    author: 'Daniel Kahneman',
+    status: 'to_read',
+    notes: 'Focus on cognitive biases in decision making.',
+    createdAt: '2026-11-28T16:00:00.000Z',
+    updatedAt: '2026-11-28T16:00:00.000Z',
+  },
+];
+
+export function createInitialMockBooks(): Book[] {
+  return SEED_BOOKS.map((book) => ({ ...book }));
+}
