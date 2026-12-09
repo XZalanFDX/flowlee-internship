@@ -43,8 +43,11 @@ export function resetMockStore(): void {
 }
 
 function buildRoutePattern(path: string): string {
+  if (appConfig.useMock || !appConfig.apiBaseUrl) {
+    return path;
+  }
   const base = appConfig.apiBaseUrl.replace(/\/+$/, '');
-  return base ? `${base}${path}` : path;
+  return `${base}${path}`;
 }
 
 async function waitMockDelay(): Promise<void> {
