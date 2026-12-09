@@ -60,6 +60,7 @@ export function useCoverViewUrl(bookId: string, enabled = true) {
     queryKey: bookKeys.cover(bookId),
     enabled: enabled && Boolean(bookId),
     queryFn: () => getCoverViewUrl(bookId),
+    retry: (failureCount, error) => error.statusCode !== 404 && failureCount < 1,
   });
 }
 

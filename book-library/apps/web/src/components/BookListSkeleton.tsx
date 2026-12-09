@@ -1,9 +1,11 @@
+import { en } from '../i18n/en';
+
 export function BookListSkeleton() {
   return (
     <div
       aria-busy="true"
-      aria-label="Loading books"
-      className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+      aria-label={en.bookList.loadingAriaLabel}
+      className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
     >
       {Array.from({ length: 8 }).map((_, index) => (
         <div
@@ -15,7 +17,7 @@ export function BookListSkeleton() {
             <div className="h-4 w-3/4 rounded bg-slate-200" />
             <div className="h-3.5 w-1/2 rounded bg-slate-200" />
             <div className="pt-1">
-              <div className="h-5 w-20 rounded-full bg-slate-200" />
+              <div className="h-6 w-20 rounded-full bg-slate-200" />
             </div>
           </div>
         </div>

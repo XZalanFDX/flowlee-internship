@@ -14,12 +14,12 @@ import {
   type NotFoundErrorResponse,
 } from '@book-library/shared';
 import { appConfig } from '../config';
-import { createInitialMockBooks } from './data';
+import { createInitialMockBooks, createInitialMockCovers } from './data';
 
 type MockForcedErrorStatus = ApiErrorStatus | 500;
 
 let booksStore: Book[] = createInitialMockBooks();
-const coverStore = new Map<string, string>();
+let coverStore: Map<string, string> = createInitialMockCovers();
 let forceErrorEnabled = appConfig.mockForceError;
 let forceErrorStatus: MockForcedErrorStatus = 500;
 
@@ -37,7 +37,7 @@ export function isMockForceErrorEnabled(): boolean {
 
 export function resetMockStore(): void {
   booksStore = createInitialMockBooks();
-  coverStore.clear();
+  coverStore = createInitialMockCovers();
   forceErrorEnabled = appConfig.mockForceError;
   forceErrorStatus = 500;
 }
