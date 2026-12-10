@@ -127,6 +127,7 @@ export function useUploadBookCover() {
         contentType: metadata?.contentType ?? (file.type || undefined),
         fileName:
           metadata?.fileName ?? (file instanceof File ? file.name : undefined),
+        contentLength: metadata?.contentLength ?? file.size,
       });
       await uploadCoverToUrl(link.uploadUrl, file);
       return link;

@@ -3,6 +3,7 @@ import {
   BOOK_LIMITS,
   BOOK_STATUSES,
   validateBook,
+  validateCoverUploadRequest,
   type ApiErrorStatus,
   type BadRequestErrorResponse,
   type Book,
@@ -220,6 +221,7 @@ export const handlers = [
     const existing = booksStore[index];
     const data = payload as Record<string, unknown>;
     const candidate = {
+      ...data,
       title: 'title' in data ? data.title : existing.title,
       author: 'author' in data ? data.author : existing.author,
       status: 'status' in data ? data.status : existing.status,
@@ -277,7 +279,7 @@ export const handlers = [
     return new HttpResponse(null, { status: 204 });
   }),
 
-  http.post(buildRoutePattern('/books/:bookId/cover'), async ({ params }) => {
+  http.post(buildRoutePattern('/books/:bookId/cover'), async ({ params, request }) => {
     await waitMockDelay();
     if (forceErrorEnabled) {
       return createForcedErrorResponse();
@@ -289,6 +291,24 @@ export const handlers = [
       return notFoundResponse(`Book "${bookId}" not found`);
     }
 
+    const rawText = await request.text();
+    if (rawText.trim() !== '') {
+      let payload: unknown;
+      try {
+        payload = JSON.parse(rawText);
+      } catch {
+        return badRequestResponse('Invalid JSON body', ['request body must be valid JSON']);
+      }
+      const coverValidation = validateCoverUploadRequest(payload);
+      if (!coverValidation.isValid) {
+        return badRequestResponse(
+          'Invalid cover upload request',
+          coverValidation.errors,
+          coverValidation.fieldErrors
+        );
+      }
+    }
+
     const fileId = crypto.randomUUID();
     const coverKey = `covers/${bookId}/${fileId}`;
     const uploadUrl = buildRoutePattern(`/mock-covers/upload/${encodeURIComponent(bookId)}/${encodeURIComponent(fileId)}`);
@@ -296,7 +316,7 @@ export const handlers = [
     const body: CoverUploadLinkResponse = {
       uploadUrl,
       coverKey,
-      expiresInSeconds: 300,
+      expiresInSeconds: BOOK_LIMITS.coverLinkExpiresInSeconds,
     };
     return HttpResponse.json(body, { status: 200 });
   }),

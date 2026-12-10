@@ -1,4 +1,10 @@
-import { BOOK_LIMITS, BOOK_STATUSES, type BookStatus } from './book';
+import {
+  ALLOWED_COVER_CONTENT_TYPES,
+  BOOK_LIMITS,
+  BOOK_STATUSES,
+  type AllowedCoverContentType,
+  type BookStatus,
+} from './book';
 import type { FieldError } from './api';
 
 export interface BookValidationResult {
@@ -7,10 +13,33 @@ export interface BookValidationResult {
   fieldErrors: FieldError[];
 }
 
+const ALLOWED_BOOK_INPUT_FIELDS = new Set([
+  'title',
+  'author',
+  'status',
+  'notes',
+  'coverKey',
+]);
+
+const ALLOWED_COVER_UPLOAD_FIELDS = new Set([
+  'contentType',
+  'fileName',
+  'contentLength',
+]);
+
 function isBookStatus(value: unknown): value is BookStatus {
   return (
     typeof value === 'string' &&
     (BOOK_STATUSES as readonly string[]).includes(value)
+  );
+}
+
+export function isAllowedCoverContentType(
+  value: unknown
+): value is AllowedCoverContentType {
+  return (
+    typeof value === 'string' &&
+    (ALLOWED_COVER_CONTENT_TYPES as readonly string[]).includes(value)
   );
 }
 
@@ -23,14 +52,23 @@ export function validateBook(input: unknown): BookValidationResult {
     fieldErrors.push({ field, message });
   };
 
-  if (!input || typeof input !== 'object') {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
     addError('book', 'book data must be an object');
     return { isValid: false, errors, fieldErrors };
   }
 
   const data = input as Record<string, unknown>;
 
-  if (typeof data.title !== 'string' || data.title.trim().length < BOOK_LIMITS.titleMin) {
+  for (const key of Object.keys(data)) {
+    if (!ALLOWED_BOOK_INPUT_FIELDS.has(key)) {
+      addError(key, `unknown field "${key}" is not allowed`);
+    }
+  }
+
+  if (
+    typeof data.title !== 'string' ||
+    data.title.trim().length < BOOK_LIMITS.titleMin
+  ) {
     addError('title', 'title is required');
   } else if (data.title.length > BOOK_LIMITS.titleMax) {
     addError(
@@ -52,17 +90,17 @@ export function validateBook(input: unknown): BookValidationResult {
   }
 
   if (data.status !== undefined && !isBookStatus(data.status)) {
-    addError(
-      'status',
-      `status must be one of: ${BOOK_STATUSES.join(', ')}`
-    );
+    addError('status', `status must be one of: ${BOOK_STATUSES.join(', ')}`);
   }
 
   if (data.notes !== undefined && data.notes !== null) {
     if (typeof data.notes !== 'string') {
       addError('notes', 'notes must be a string');
     } else if (data.notes.length > BOOK_LIMITS.notesMax) {
-      addError('notes', `notes must be at most ${BOOK_LIMITS.notesMax} characters`);
+      addError(
+        'notes',
+        `notes must be at most ${BOOK_LIMITS.notesMax} characters`
+      );
     }
   }
 
@@ -72,6 +110,74 @@ export function validateBook(input: unknown): BookValidationResult {
     typeof data.coverKey !== 'string'
   ) {
     addError('coverKey', 'coverKey must be a string');
+  }
+
+  return {
+    isValid: errors.length === 0,
+    errors,
+    fieldErrors,
+  };
+}
+
+export function validateCoverUploadRequest(
+  input: unknown
+): BookValidationResult {
+  const errors: string[] = [];
+  const fieldErrors: FieldError[] = [];
+
+  const addError = (field: string, message: string) => {
+    errors.push(message);
+    fieldErrors.push({ field, message });
+  };
+
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    addError('cover', 'request body must be a JSON object');
+    return { isValid: false, errors, fieldErrors };
+  }
+
+  const data = input as Record<string, unknown>;
+
+  for (const key of Object.keys(data)) {
+    if (!ALLOWED_COVER_UPLOAD_FIELDS.has(key)) {
+      addError(key, `unknown field "${key}" is not allowed`);
+    }
+  }
+
+  if (
+    data.contentType !== undefined &&
+    !isAllowedCoverContentType(data.contentType)
+  ) {
+    addError(
+      'contentType',
+      `contentType must be one of: ${ALLOWED_COVER_CONTENT_TYPES.join(', ')}`
+    );
+  }
+
+  if (data.fileName !== undefined) {
+    if (
+      typeof data.fileName !== 'string' ||
+      data.fileName.trim().length === 0 ||
+      data.fileName.length > 255
+    ) {
+      addError(
+        'fileName',
+        'fileName must be a non-empty string up to 255 characters'
+      );
+    }
+  }
+
+  if (data.contentLength !== undefined) {
+    if (
+      typeof data.contentLength !== 'number' ||
+      !Number.isInteger(data.contentLength) ||
+      data.contentLength < 1 ||
+      data.contentLength > BOOK_LIMITS.maxCoverBytes
+    ) {
+      addError(
+        'contentLength',
+        `contentLength must be between 1 and ${BOOK_LIMITS.maxCoverBytes} bytes (max 2 MB)`
+      );
+    }
   }
 
   return {

@@ -42,7 +42,7 @@ export const BOOK_API_ROUTES = {
 
 export type BookApiEndpointKey = keyof typeof BOOK_API_ROUTES;
 
-export type ApiErrorStatus = 400 | 403 | 404 | 429;
+export type ApiErrorStatus = 400 | 403 | 404 | 429 | 500;
 
 export interface FieldError {
   field: string;
@@ -64,11 +64,14 @@ export interface RateLimitErrorResponse extends ApiErrorBase<429> {
   retryAfterSeconds?: number;
 }
 
+export type InternalServerErrorResponse = ApiErrorBase<500>;
+
 export type ApiErrorResponse =
   | BadRequestErrorResponse
   | ForbiddenErrorResponse
   | NotFoundErrorResponse
-  | RateLimitErrorResponse;
+  | RateLimitErrorResponse
+  | InternalServerErrorResponse;
 
 export interface ListBooksQuery {
   status?: BookStatus;
@@ -99,6 +102,7 @@ export interface DeleteBookResponse {
 export interface CoverUploadRequest {
   contentType?: string;
   fileName?: string;
+  contentLength?: number;
 }
 
 export interface CoverUploadLinkResponse {

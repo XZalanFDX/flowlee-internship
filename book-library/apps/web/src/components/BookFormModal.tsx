@@ -8,6 +8,7 @@ import {
 import {
   BOOK_LIMITS,
   BOOK_STATUSES,
+  isAllowedCoverContentType,
   validateBook,
   type Book,
   type BookStatus,
@@ -29,13 +30,6 @@ import { Modal } from './ui/Modal';
 
 type BookFormField = 'title' | 'author' | 'status' | 'notes';
 
-const ALLOWED_COVER_MIME_TYPES = new Set([
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-]);
-const MAX_COVER_BYTES = 2 * 1024 * 1024;
-
 interface BookFormModalProps {
   book: Book | null;
   onClose: () => void;
@@ -49,10 +43,10 @@ function getFieldError(
 }
 
 function validateCoverFile(file: File): string | null {
-  if (!ALLOWED_COVER_MIME_TYPES.has(file.type)) {
+  if (!isAllowedCoverContentType(file.type)) {
     return en.bookForm.coverInvalidType;
   }
-  if (file.size > MAX_COVER_BYTES) {
+  if (file.size > BOOK_LIMITS.maxCoverBytes) {
     return en.bookForm.coverTooLarge;
   }
   return null;

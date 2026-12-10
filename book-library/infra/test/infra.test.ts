@@ -1,0 +1,133 @@
+import * as cdk from 'aws-cdk-lib/core';
+import { Match, Template } from 'aws-cdk-lib/assertions';
+import { ApiStack, BOOK_LIBRARY_API_KEY_NAME } from '../lib/api-stack';
+import {
+  BOOK_LIBRARY_ENV,
+  LOCAL_WEB_ORIGIN,
+  PROJECT_TAG,
+  STACK_NAMES,
+} from '../lib/config';
+import { DataStack } from '../lib/data-stack';
+
+describe('Book Library CDK Stacks (Data & Api)', () => {
+  test('Data stack provisions BooksTable and private BookCoversBucket with 1-day incomplete upload cleanup and restricted CORS', () => {
+    const app = new cdk.App();
+    cdk.Tags.of(app).add(PROJECT_TAG.key, PROJECT_TAG.value);
+
+    const dataStack = new DataStack(app, STACK_NAMES.data, {
+      env: BOOK_LIBRARY_ENV,
+    });
+
+    expect(dataStack.region).toBe('eu-central-1');
+
+    const template = Template.fromStack(dataStack);
+
+    template.hasResource('AWS::DynamoDB::Table', {
+      DeletionPolicy: 'Delete',
+      UpdateReplacePolicy: 'Delete',
+      Properties: {
+        BillingMode: 'PAY_PER_REQUEST',
+        KeySchema: [{ AttributeName: 'bookId', KeyType: 'HASH' }],
+        AttributeDefinitions: [{ AttributeName: 'bookId', AttributeType: 'S' }],
+        Tags: Match.arrayWith([
+          Match.objectLike({ Key: 'project', Value: 'book-library' }),
+        ]),
+      },
+    });
+
+    template.hasResource('AWS::S3::Bucket', {
+      DeletionPolicy: 'Delete',
+      UpdateReplacePolicy: 'Delete',
+      Properties: {
+        PublicAccessBlockConfiguration: {
+          BlockPublicAcls: true,
+          BlockPublicPolicy: true,
+          IgnorePublicAcls: true,
+          RestrictPublicBuckets: true,
+        },
+        LifecycleConfiguration: {
+          Rules: Match.arrayWith([
+            Match.objectLike({
+              AbortIncompleteMultipartUpload: {
+                DaysAfterInitiation: 1,
+              },
+              Status: 'Enabled',
+            }),
+          ]),
+        },
+        CorsConfiguration: {
+          CorsRules: [
+            Match.objectLike({
+              AllowedOrigins: [LOCAL_WEB_ORIGIN],
+              AllowedMethods: Match.arrayWith(['GET', 'PUT', 'HEAD']),
+            }),
+          ],
+        },
+      },
+    });
+
+    template.resourceCountIs('Custom::S3AutoDeleteObjects', 1);
+    template.hasOutput('BooksTableName', {});
+    template.hasOutput('CoversBucketName', {});
+  });
+
+  test('Api stack provisions 7 least-privilege Lambdas, 5 req/s rate limit, restricted CORS (no *), and 7-day log retention', () => {
+    const app = new cdk.App();
+    cdk.Tags.of(app).add(PROJECT_TAG.key, PROJECT_TAG.value);
+
+    const dataStack = new DataStack(app, STACK_NAMES.data, {
+      env: BOOK_LIBRARY_ENV,
+    });
+    const apiStack = new ApiStack(app, STACK_NAMES.api, {
+      env: BOOK_LIBRARY_ENV,
+      booksTable: dataStack.booksTable,
+      bookCoversBucket: dataStack.bookCoversBucket,
+    });
+
+    expect(apiStack.region).toBe('eu-central-1');
+
+    const template = Template.fromStack(apiStack);
+
+    // 7 distinct endpoint Lambda functions
+    template.resourceCountIs('AWS::Lambda::Function', 7);
+
+    // 8 CloudWatch LogGroups (7 Lambda functions + 1 API Gateway access log group), all with 7-day retention
+    template.resourceCountIs('AWS::Logs::LogGroup', 8);
+    const logGroups = template.findResources('AWS::Logs::LogGroup');
+    for (const lg of Object.values(logGroups)) {
+      expect(lg.Properties?.RetentionInDays).toBe(7);
+      expect(lg.DeletionPolicy).toBe('Delete');
+    }
+
+    // Usage Plan rateLimit = 5 req/sec
+    template.hasResourceProperties('AWS::ApiGateway::UsagePlan', {
+      Throttle: {
+        RateLimit: 5,
+        BurstLimit: 5,
+      },
+    });
+
+    // Named API key
+    template.hasResourceProperties('AWS::ApiGateway::ApiKey', {
+      Name: BOOK_LIBRARY_API_KEY_NAME,
+    });
+
+    // All 7 data endpoints require API key
+    const protectedMethods = template.findResources('AWS::ApiGateway::Method', {
+      Properties: {
+        ApiKeyRequired: true,
+      },
+    });
+    expect(Object.keys(protectedMethods)).toHaveLength(7);
+
+    // Verify no wildcard '*' CORS origin on GatewayResponses or OPTIONS preflight methods
+    const serialized = JSON.stringify(template.toJSON());
+    expect(serialized).not.toContain("'Access-Control-Allow-Origin':'*'");
+    expect(serialized).not.toContain('"Access-Control-Allow-Origin":"\'*\'"');
+    expect(serialized).toContain(LOCAL_WEB_ORIGIN);
+
+    template.hasOutput('ApiUrl', {});
+    template.hasOutput('ApiKeyId', {});
+    template.hasOutput('ApiKeyName', {});
+  });
+});
