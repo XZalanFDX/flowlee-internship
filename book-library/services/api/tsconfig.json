@@ -6,11 +6,11 @@
     "ignoreDeprecations": "6.0",
     "declaration": true,
     "outDir": "./dist",
-    "rootDir": "./src",
+    "rootDir": "./src_zalan",
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src/**/*"]
+  "include": ["src_zalan/**/*"]
 }

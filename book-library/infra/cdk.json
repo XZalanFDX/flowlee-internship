@@ -1,5 +1,5 @@
 {
-  "app": "npx tsc && npx tsx bin/infra.ts",
+  "app": "npx tsc && npx tsx bin_zalan/infra_zalan.ts",
   "watch": {
     "include": [
       "**"
@@ -13,7 +13,7 @@
       "package*.json",
       "yarn.lock",
       "node_modules",
-      "test"
+      "test_zalan"
     ]
   },
   "context": {
