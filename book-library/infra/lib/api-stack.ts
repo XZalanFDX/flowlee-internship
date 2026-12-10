@@ -11,7 +11,7 @@ import {
   BookLibraryBaseStack,
   type BookLibraryBaseStackProps,
 } from './book-library-base-stack';
-import { LOCAL_WEB_ORIGIN } from './config';
+import { DEFAULT_ALLOWED_WEB_ORIGINS, LOCAL_WEB_ORIGIN } from './config';
 
 export const BOOK_LIBRARY_API_KEY_NAME = 'BookLibraryApiKey';
 
@@ -44,7 +44,7 @@ export class ApiStack extends BookLibraryBaseStack {
     const allowedOrigins =
       props.allowedWebOrigins && props.allowedWebOrigins.length > 0
         ? props.allowedWebOrigins.filter((origin) => origin !== '*')
-        : [LOCAL_WEB_ORIGIN];
+        : [...DEFAULT_ALLOWED_WEB_ORIGINS];
     const primaryOrigin = allowedOrigins[0] ?? LOCAL_WEB_ORIGIN;
     const allowedOriginsEnv = allowedOrigins.join(',');
 

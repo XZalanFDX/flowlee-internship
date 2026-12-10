@@ -4,6 +4,13 @@ export const AWS_REGION = 'eu-central-1';
 
 export const LOCAL_WEB_ORIGIN = 'http://localhost:5173';
 
+export const CLOUDFRONT_WEB_ORIGIN = 'https://d2ouldtx5bzfo4.cloudfront.net';
+
+export const DEFAULT_ALLOWED_WEB_ORIGINS: readonly string[] = [
+  CLOUDFRONT_WEB_ORIGIN,
+  LOCAL_WEB_ORIGIN,
+];
+
 export const PROJECT_TAG = {
   key: 'project',
   value: 'book-library',
@@ -63,5 +70,5 @@ export function resolveAllowedWebOrigins(
     }
   }
 
-  return [LOCAL_WEB_ORIGIN];
+  return [...DEFAULT_ALLOWED_WEB_ORIGINS];
 }

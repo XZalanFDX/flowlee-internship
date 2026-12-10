@@ -3,6 +3,7 @@ import { Match, Template } from 'aws-cdk-lib/assertions';
 import { ApiStack, BOOK_LIBRARY_API_KEY_NAME } from '../lib/api-stack';
 import {
   BOOK_LIBRARY_ENV,
+  CLOUDFRONT_WEB_ORIGIN,
   LOCAL_WEB_ORIGIN,
   PROJECT_TAG,
   STACK_NAMES,
@@ -59,7 +60,10 @@ describe('Book Library CDK Stacks (Data & Api)', () => {
         CorsConfiguration: {
           CorsRules: [
             Match.objectLike({
-              AllowedOrigins: [LOCAL_WEB_ORIGIN],
+              AllowedOrigins: Match.arrayWith([
+                CLOUDFRONT_WEB_ORIGIN,
+                LOCAL_WEB_ORIGIN,
+              ]),
               AllowedMethods: Match.arrayWith(['GET', 'PUT', 'HEAD']),
             }),
           ],
@@ -125,6 +129,7 @@ describe('Book Library CDK Stacks (Data & Api)', () => {
     const serialized = JSON.stringify(template.toJSON());
     expect(serialized).not.toContain("'Access-Control-Allow-Origin':'*'");
     expect(serialized).not.toContain('"Access-Control-Allow-Origin":"\'*\'"');
+    expect(serialized).toContain(CLOUDFRONT_WEB_ORIGIN);
     expect(serialized).toContain(LOCAL_WEB_ORIGIN);
 
     template.hasOutput('ApiUrl', {});
