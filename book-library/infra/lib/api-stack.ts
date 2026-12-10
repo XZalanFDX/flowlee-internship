@@ -11,9 +11,25 @@ import {
   BookLibraryBaseStack,
   type BookLibraryBaseStackProps,
 } from './book-library-base-stack';
-import { DEFAULT_ALLOWED_WEB_ORIGINS, LOCAL_WEB_ORIGIN } from './config';
+import { LOCAL_WEB_ORIGIN, normalizeAllowedWebOrigins } from './config';
 
 export const BOOK_LIBRARY_API_KEY_NAME = 'BookLibraryApiKey';
+
+const GATEWAY_ERROR_RESPONSES: ReadonlyArray<
+  readonly [string, apigateway.ResponseType, number, string?]
+> = [
+  ['BadRequestBodyResponse', apigateway.ResponseType.BAD_REQUEST_BODY, 400, '400'],
+  ['BadRequestParametersResponse', apigateway.ResponseType.BAD_REQUEST_PARAMETERS, 400, '400'],
+  ['UnauthorizedResponse', apigateway.ResponseType.UNAUTHORIZED, 403, '403'],
+  ['InvalidApiKeyResponse', apigateway.ResponseType.INVALID_API_KEY, 403, '403'],
+  ['AccessDeniedResponse', apigateway.ResponseType.ACCESS_DENIED, 403, '403'],
+  ['MissingAuthTokenResponse', apigateway.ResponseType.MISSING_AUTHENTICATION_TOKEN, 404, '404'],
+  ['ResourceNotFoundResponse', apigateway.ResponseType.RESOURCE_NOT_FOUND, 404, '404'],
+  ['ThrottledResponse', apigateway.ResponseType.THROTTLED, 429, '429'],
+  ['QuotaExceededResponse', apigateway.ResponseType.QUOTA_EXCEEDED, 429, '429'],
+  ['Default4xxResponse', apigateway.ResponseType.DEFAULT_4XX, 400],
+  ['Default5xxResponse', apigateway.ResponseType.DEFAULT_5XX, 500],
+];
 
 export interface ApiStackProps extends BookLibraryBaseStackProps {
   readonly booksTable: dynamodb.ITable;
@@ -41,10 +57,7 @@ export class ApiStack extends BookLibraryBaseStack {
   constructor(scope: Construct, id: string, props: ApiStackProps) {
     super(scope, id, props);
 
-    const allowedOrigins =
-      props.allowedWebOrigins && props.allowedWebOrigins.length > 0
-        ? props.allowedWebOrigins.filter((origin) => origin !== '*')
-        : [...DEFAULT_ALLOWED_WEB_ORIGINS];
+    const allowedOrigins = normalizeAllowedWebOrigins(props.allowedWebOrigins);
     const primaryOrigin = allowedOrigins[0] ?? LOCAL_WEB_ORIGIN;
     const allowedOriginsEnv = allowedOrigins.join(',');
 
@@ -218,143 +231,41 @@ export class ApiStack extends BookLibraryBaseStack {
       Vary: "'Origin'",
     };
 
-    const typedGatewayErrors: Array<{
-      id: string;
-      type: apigateway.ResponseType;
-      statusCode?: string;
-      bodyStatusCode: number;
-    }> = [
-      {
-        id: 'BadRequestBodyResponse',
-        type: apigateway.ResponseType.BAD_REQUEST_BODY,
-        statusCode: '400',
-        bodyStatusCode: 400,
-      },
-      {
-        id: 'BadRequestParametersResponse',
-        type: apigateway.ResponseType.BAD_REQUEST_PARAMETERS,
-        statusCode: '400',
-        bodyStatusCode: 400,
-      },
-      {
-        id: 'UnauthorizedResponse',
-        type: apigateway.ResponseType.UNAUTHORIZED,
-        statusCode: '403',
-        bodyStatusCode: 403,
-      },
-      {
-        id: 'InvalidApiKeyResponse',
-        type: apigateway.ResponseType.INVALID_API_KEY,
-        statusCode: '403',
-        bodyStatusCode: 403,
-      },
-      {
-        id: 'AccessDeniedResponse',
-        type: apigateway.ResponseType.ACCESS_DENIED,
-        statusCode: '403',
-        bodyStatusCode: 403,
-      },
-      {
-        id: 'MissingAuthTokenResponse',
-        type: apigateway.ResponseType.MISSING_AUTHENTICATION_TOKEN,
-        statusCode: '404',
-        bodyStatusCode: 404,
-      },
-      {
-        id: 'ResourceNotFoundResponse',
-        type: apigateway.ResponseType.RESOURCE_NOT_FOUND,
-        statusCode: '404',
-        bodyStatusCode: 404,
-      },
-      {
-        id: 'ThrottledResponse',
-        type: apigateway.ResponseType.THROTTLED,
-        statusCode: '429',
-        bodyStatusCode: 429,
-      },
-      {
-        id: 'QuotaExceededResponse',
-        type: apigateway.ResponseType.QUOTA_EXCEEDED,
-        statusCode: '429',
-        bodyStatusCode: 429,
-      },
-      {
-        id: 'Default4xxResponse',
-        type: apigateway.ResponseType.DEFAULT_4XX,
-        bodyStatusCode: 400,
-      },
-      {
-        id: 'Default5xxResponse',
-        type: apigateway.ResponseType.DEFAULT_5XX,
-        bodyStatusCode: 500,
-      },
-    ];
-
-    for (const gwError of typedGatewayErrors) {
-      this.booksApi.addGatewayResponse(gwError.id, {
-        type: gwError.type,
-        statusCode: gwError.statusCode,
+    for (const [id, type, bodyStatusCode, statusCode] of GATEWAY_ERROR_RESPONSES) {
+      this.booksApi.addGatewayResponse(id, {
+        type,
+        statusCode,
         responseHeaders: gatewayCorsHeaders,
         templates: {
-          'application/json': `{"statusCode":${gwError.bodyStatusCode},"message":$context.error.messageString}`,
+          'application/json': `{"statusCode":${bodyStatusCode},"message":$context.error.messageString}`,
         },
       });
     }
 
-    const protectedMethodOptions: apigateway.MethodOptions = {
-      apiKeyRequired: true,
+    const addProtectedMethod = (
+      resource: apigateway.IResource,
+      httpMethod: string,
+      fn: lambda.IFunction
+    ) => {
+      resource.addMethod(
+        httpMethod,
+        new apigateway.LambdaIntegration(fn, { proxy: true }),
+        { apiKeyRequired: true }
+      );
     };
 
     const booksResource = this.booksApi.root.addResource('books');
-    booksResource.addMethod(
-      'POST',
-      new apigateway.LambdaIntegration(this.createBookFunction, {
-        proxy: true,
-      }),
-      protectedMethodOptions
-    );
-    booksResource.addMethod(
-      'GET',
-      new apigateway.LambdaIntegration(this.listBooksFunction, { proxy: true }),
-      protectedMethodOptions
-    );
+    addProtectedMethod(booksResource, 'POST', this.createBookFunction);
+    addProtectedMethod(booksResource, 'GET', this.listBooksFunction);
 
     const bookByIdResource = booksResource.addResource('{bookId}');
-    bookByIdResource.addMethod(
-      'GET',
-      new apigateway.LambdaIntegration(this.getBookFunction, { proxy: true }),
-      protectedMethodOptions
-    );
-    bookByIdResource.addMethod(
-      'PUT',
-      new apigateway.LambdaIntegration(this.updateBookFunction, {
-        proxy: true,
-      }),
-      protectedMethodOptions
-    );
-    bookByIdResource.addMethod(
-      'DELETE',
-      new apigateway.LambdaIntegration(this.deleteBookFunction, {
-        proxy: true,
-      }),
-      protectedMethodOptions
-    );
+    addProtectedMethod(bookByIdResource, 'GET', this.getBookFunction);
+    addProtectedMethod(bookByIdResource, 'PUT', this.updateBookFunction);
+    addProtectedMethod(bookByIdResource, 'DELETE', this.deleteBookFunction);
 
     const bookCoverResource = bookByIdResource.addResource('cover');
-    bookCoverResource.addMethod(
-      'POST',
-      new apigateway.LambdaIntegration(this.requestCoverUploadFunction, {
-        proxy: true,
-      }),
-      protectedMethodOptions
-    );
-    bookCoverResource.addMethod(
-      'GET',
-      new apigateway.LambdaIntegration(this.getCoverViewFunction, {
-        proxy: true,
-      }),
-      protectedMethodOptions
-    );
+    addProtectedMethod(bookCoverResource, 'POST', this.requestCoverUploadFunction);
+    addProtectedMethod(bookCoverResource, 'GET', this.getCoverViewFunction);
 
     this.booksApiKey = this.booksApi.addApiKey('BooksApiKey', {
       apiKeyName: BOOK_LIBRARY_API_KEY_NAME,

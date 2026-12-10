@@ -47,6 +47,20 @@ function isBookStatus(value: string): value is BookStatus {
   return (BOOK_STATUSES as readonly string[]).includes(value);
 }
 
+function optionalTrimmedString(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() !== ''
+    ? value.trim()
+    : undefined;
+}
+
+async function requireExistingBook(bookId: string): Promise<Book> {
+  const existing = await getBookItem(bookId);
+  if (!existing) {
+    throw new ApiHttpError(404, `Book "${bookId}" not found`);
+  }
+  return existing;
+}
+
 export async function handleCreateBook(
   event: APIGatewayProxyEvent
 ): Promise<APIGatewayProxyResult> {
@@ -71,14 +85,8 @@ export async function handleCreateBook(
     author: (data.author as string).trim(),
     status:
       (data.status as BookStatus | undefined) ?? BOOK_LIMITS.defaultStatus,
-    notes:
-      typeof data.notes === 'string' && data.notes.trim() !== ''
-        ? data.notes.trim()
-        : undefined,
-    coverKey:
-      typeof data.coverKey === 'string' && data.coverKey.trim() !== ''
-        ? data.coverKey.trim()
-        : undefined,
+    notes: optionalTrimmedString(data.notes),
+    coverKey: optionalTrimmedString(data.coverKey),
     createdAt: now,
     updatedAt: now,
   };
@@ -135,11 +143,7 @@ export async function handleGetBook(
 ): Promise<APIGatewayProxyResult> {
   assertOnlyAllowedQueryParams(event?.queryStringParameters, NO_QUERY_PARAMS);
 
-  const book = await getBookItem(bookId);
-  if (!book) {
-    throw new ApiHttpError(404, `Book "${bookId}" not found`);
-  }
-
+  const book = await requireExistingBook(bookId);
   const response: BookResponse = { book };
   return jsonResponse(200, response);
 }
@@ -150,12 +154,9 @@ export async function handleUpdateBook(
 ): Promise<APIGatewayProxyResult> {
   assertOnlyAllowedQueryParams(event.queryStringParameters, NO_QUERY_PARAMS);
 
-  const existing = await getBookItem(bookId);
-  if (!existing) {
-    throw new ApiHttpError(404, `Book "${bookId}" not found`);
-  }
-
+  const existing = await requireExistingBook(bookId);
   const payload = parseJsonBody(event.body, event.isBase64Encoded);
+
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
     throw new ApiHttpError(400, 'Validation failed', {
       errors: ['book data must be an object'],
@@ -186,14 +187,8 @@ export async function handleUpdateBook(
     title: (candidate.title as string).trim(),
     author: (candidate.author as string).trim(),
     status: (candidate.status as BookStatus | undefined) ?? existing.status,
-    notes:
-      typeof candidate.notes === 'string' && candidate.notes.trim() !== ''
-        ? candidate.notes.trim()
-        : undefined,
-    coverKey:
-      typeof candidate.coverKey === 'string' && candidate.coverKey.trim() !== ''
-        ? candidate.coverKey.trim()
-        : undefined,
+    notes: optionalTrimmedString(candidate.notes),
+    coverKey: optionalTrimmedString(candidate.coverKey),
     updatedAt: new Date().toISOString(),
   };
 
@@ -209,10 +204,7 @@ export async function handleDeleteBook(
 ): Promise<APIGatewayProxyResult> {
   assertOnlyAllowedQueryParams(event?.queryStringParameters, NO_QUERY_PARAMS);
 
-  const existing = await getBookItem(bookId);
-  if (!existing) {
-    throw new ApiHttpError(404, `Book "${bookId}" not found`);
-  }
+  const existing = await requireExistingBook(bookId);
 
   if (existing.coverKey) {
     await deleteCoverObject(existing.coverKey);
@@ -228,11 +220,7 @@ export async function handleRequestCoverUpload(
 ): Promise<APIGatewayProxyResult> {
   assertOnlyAllowedQueryParams(event.queryStringParameters, NO_QUERY_PARAMS);
 
-  const existing = await getBookItem(bookId);
-  if (!existing) {
-    throw new ApiHttpError(404, `Book "${bookId}" not found`);
-  }
-
+  const existing = await requireExistingBook(bookId);
   const payload = parseJsonBody(event.body, event.isBase64Encoded, true);
   const coverValidation = validateCoverUploadRequest(payload);
 
@@ -284,17 +272,9 @@ export async function handleGetCoverView(
 ): Promise<APIGatewayProxyResult> {
   assertOnlyAllowedQueryParams(event?.queryStringParameters, NO_QUERY_PARAMS);
 
-  const existing = await getBookItem(bookId);
-  if (!existing) {
-    throw new ApiHttpError(404, `Book "${bookId}" not found`);
-  }
+  const existing = await requireExistingBook(bookId);
 
-  if (!existing.coverKey) {
-    throw new ApiHttpError(404, `Cover for book "${bookId}" not found`);
-  }
-
-  const existsInS3 = await coverObjectExists(existing.coverKey);
-  if (!existsInS3) {
+  if (!existing.coverKey || !(await coverObjectExists(existing.coverKey))) {
     throw new ApiHttpError(404, `Cover for book "${bookId}" not found`);
   }
 

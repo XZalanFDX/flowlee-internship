@@ -28,21 +28,29 @@ export const STACK_NAMES = {
   agent: 'Agent',
 } as const;
 
+function sanitizeOrigins(values: readonly unknown[]): string[] {
+  return values
+    .filter((value): value is string => typeof value === 'string')
+    .map((value) => value.trim())
+    .filter((value) => value.length > 0 && value !== '*');
+}
+
+export function normalizeAllowedWebOrigins(override?: readonly string[]): string[] {
+  const cleaned = override ? sanitizeOrigins(override) : [];
+  return cleaned.length > 0 ? cleaned : [...DEFAULT_ALLOWED_WEB_ORIGINS];
+}
+
 /**
  * Resolves the allowed browser CORS origins from explicit overrides,
  * CDK context (`-c webOrigin=...` or `-c allowedWebOrigins=...`),
- * environment (`BOOK_LIBRARY_WEB_ORIGIN`), or defaults to `http://localhost:5173`.
- * Wildcard `*` is filtered out so browser CORS stays restricted to the website address.
+ * environment (`BOOK_LIBRARY_WEB_ORIGIN`), or defaults.
  */
 export function resolveAllowedWebOrigins(
   app: cdk.App,
   override?: string[]
 ): string[] {
   if (override && override.length > 0) {
-    const filtered = override.map((o) => o.trim()).filter((o) => o && o !== '*');
-    if (filtered.length > 0) {
-      return filtered;
-    }
+    return normalizeAllowedWebOrigins(override);
   }
 
   const contextValue =
@@ -50,24 +58,12 @@ export function resolveAllowedWebOrigins(
     app.node.tryGetContext('webOrigin') ??
     process.env.BOOK_LIBRARY_WEB_ORIGIN;
 
-  if (typeof contextValue === 'string' && contextValue.trim() !== '') {
-    const parsed = contextValue
-      .split(',')
-      .map((o) => o.trim())
-      .filter((o) => o.length > 0 && o !== '*');
-    if (parsed.length > 0) {
-      return parsed;
-    }
+  if (typeof contextValue === 'string') {
+    return normalizeAllowedWebOrigins(contextValue.split(','));
   }
 
   if (Array.isArray(contextValue)) {
-    const parsed = contextValue
-      .filter((o): o is string => typeof o === 'string')
-      .map((o) => o.trim())
-      .filter((o) => o.length > 0 && o !== '*');
-    if (parsed.length > 0) {
-      return parsed;
-    }
+    return normalizeAllowedWebOrigins(contextValue);
   }
 
   return [...DEFAULT_ALLOWED_WEB_ORIGINS];

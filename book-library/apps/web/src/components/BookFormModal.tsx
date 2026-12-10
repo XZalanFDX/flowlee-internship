@@ -52,6 +52,13 @@ function validateCoverFile(file: File): string | null {
   return null;
 }
 
+function fieldInputClassName(hasError: boolean, extra = ''): string {
+  const stateClasses = hasError
+    ? 'border-rose-500 focus-visible:border-rose-600 focus-visible:ring-rose-500'
+    : 'border-slate-300 focus-visible:border-indigo-600 focus-visible:ring-indigo-600';
+  return `min-h-11 w-full rounded-lg border px-3 py-2 text-sm text-slate-900 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:bg-slate-100 ${stateClasses} ${extra}`.trim();
+}
+
 export function BookFormModal({ book, onClose }: BookFormModalProps) {
   const [persistedBook, setPersistedBook] = useState<Book | null>(book);
   const isEditing = persistedBook !== null;
@@ -115,12 +122,14 @@ export function BookFormModal({ book, onClose }: BookFormModalProps) {
 
   const clientValidation = validateBook(draftInput);
 
-  const activeMutationError =
-    createBookMutation.error ??
-    updateBookMutation.error ??
-    uploadCoverMutation.error ??
-    deleteBookMutation.error ??
-    null;
+  const mutations = [
+    createBookMutation,
+    updateBookMutation,
+    uploadCoverMutation,
+    deleteBookMutation,
+  ];
+
+  const activeMutationError = mutations.find((m) => m.error)?.error ?? null;
 
   const backendFieldErrors = activeMutationError?.fieldErrors ?? [];
 
@@ -129,10 +138,11 @@ export function BookFormModal({ book, onClose }: BookFormModalProps) {
   };
 
   const resetMutationErrors = () => {
-    if (createBookMutation.error) createBookMutation.reset();
-    if (updateBookMutation.error) updateBookMutation.reset();
-    if (uploadCoverMutation.error) uploadCoverMutation.reset();
-    if (deleteBookMutation.error) deleteBookMutation.reset();
+    for (const mutation of mutations) {
+      if (mutation.error) {
+        mutation.reset();
+      }
+    }
   };
 
   const resolveFieldError = (field: BookFormField): string | undefined => {
@@ -312,11 +322,7 @@ export function BookFormModal({ book, onClose }: BookFormModalProps) {
             placeholder={en.bookForm.titlePlaceholder}
             aria-invalid={Boolean(titleError)}
             aria-describedby={titleError ? 'book-title-error' : undefined}
-            className={`min-h-11 w-full rounded-lg border px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:bg-slate-100 ${
-              titleError
-                ? 'border-rose-500 focus-visible:border-rose-600 focus-visible:ring-rose-500'
-                : 'border-slate-300 focus-visible:border-indigo-600 focus-visible:ring-indigo-600'
-            }`}
+            className={fieldInputClassName(Boolean(titleError), 'placeholder:text-slate-500')}
           />
         </FormField>
 
@@ -341,11 +347,7 @@ export function BookFormModal({ book, onClose }: BookFormModalProps) {
             placeholder={en.bookForm.authorPlaceholder}
             aria-invalid={Boolean(authorError)}
             aria-describedby={authorError ? 'book-author-error' : undefined}
-            className={`min-h-11 w-full rounded-lg border px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:bg-slate-100 ${
-              authorError
-                ? 'border-rose-500 focus-visible:border-rose-600 focus-visible:ring-rose-500'
-                : 'border-slate-300 focus-visible:border-indigo-600 focus-visible:ring-indigo-600'
-            }`}
+            className={fieldInputClassName(Boolean(authorError), 'placeholder:text-slate-500')}
           />
         </FormField>
 
@@ -367,11 +369,7 @@ export function BookFormModal({ book, onClose }: BookFormModalProps) {
             onBlur={() => markTouched('status')}
             aria-invalid={Boolean(statusError)}
             aria-describedby={statusError ? 'book-status-error' : undefined}
-            className={`min-h-11 w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:bg-slate-100 ${
-              statusError
-                ? 'border-rose-500 focus-visible:border-rose-600 focus-visible:ring-rose-500'
-                : 'border-slate-300 focus-visible:border-indigo-600 focus-visible:ring-indigo-600'
-            }`}
+            className={fieldInputClassName(Boolean(statusError), 'bg-white')}
           >
             {BOOK_STATUSES.map((value) => (
               <option key={value} value={value}>
@@ -402,11 +400,7 @@ export function BookFormModal({ book, onClose }: BookFormModalProps) {
             placeholder={en.bookForm.notesPlaceholder}
             aria-invalid={Boolean(notesError)}
             aria-describedby={notesError ? 'book-notes-error' : undefined}
-            className={`min-h-11 w-full rounded-lg border px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:bg-slate-100 ${
-              notesError
-                ? 'border-rose-500 focus-visible:border-rose-600 focus-visible:ring-rose-500'
-                : 'border-slate-300 focus-visible:border-indigo-600 focus-visible:ring-indigo-600'
-            }`}
+            className={fieldInputClassName(Boolean(notesError), 'placeholder:text-slate-500')}
           />
         </FormField>
 

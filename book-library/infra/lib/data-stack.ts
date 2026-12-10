@@ -6,7 +6,7 @@ import {
   BookLibraryBaseStack,
   type BookLibraryBaseStackProps,
 } from './book-library-base-stack';
-import { DEFAULT_ALLOWED_WEB_ORIGINS } from './config';
+import { normalizeAllowedWebOrigins } from './config';
 
 export interface DataStackProps extends BookLibraryBaseStackProps {
   /**
@@ -23,10 +23,7 @@ export class DataStack extends BookLibraryBaseStack {
   constructor(scope: Construct, id: string, props: DataStackProps = {}) {
     super(scope, id, props);
 
-    const allowedOrigins =
-      props.allowedWebOrigins && props.allowedWebOrigins.length > 0
-        ? props.allowedWebOrigins
-        : [...DEFAULT_ALLOWED_WEB_ORIGINS];
+    const allowedOrigins = normalizeAllowedWebOrigins(props.allowedWebOrigins);
 
     this.booksTable = new dynamodb.Table(this, 'BooksTable', {
       partitionKey: {

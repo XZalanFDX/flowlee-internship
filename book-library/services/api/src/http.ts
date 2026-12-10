@@ -100,26 +100,15 @@ export function errorResponse(
   options: ErrorResponseOptions = {},
   requestOrigin?: string
 ): APIGatewayProxyResult {
-  let payload: ApiErrorResponse;
-
-  if (statusCode === 429) {
-    payload = {
-      statusCode: 429,
-      message,
-      ...(options.errors ? { errors: options.errors } : {}),
-      ...(options.fieldErrors ? { fieldErrors: options.fieldErrors } : {}),
-      ...(options.retryAfterSeconds !== undefined
-        ? { retryAfterSeconds: options.retryAfterSeconds }
-        : {}),
-    };
-  } else {
-    payload = {
-      statusCode,
-      message,
-      ...(options.errors ? { errors: options.errors } : {}),
-      ...(options.fieldErrors ? { fieldErrors: options.fieldErrors } : {}),
-    };
-  }
+  const payload = {
+    statusCode,
+    message,
+    ...(options.errors ? { errors: options.errors } : {}),
+    ...(options.fieldErrors ? { fieldErrors: options.fieldErrors } : {}),
+    ...(statusCode === 429 && options.retryAfterSeconds !== undefined
+      ? { retryAfterSeconds: options.retryAfterSeconds }
+      : {}),
+  } as ApiErrorResponse;
 
   return jsonResponse(statusCode, payload, requestOrigin);
 }
