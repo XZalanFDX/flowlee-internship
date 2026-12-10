@@ -8,6 +8,7 @@ import {
   STACK_NAMES,
 } from '../lib/config';
 import { DataStack } from '../lib/data-stack';
+import { WebStack } from '../lib/web-stack';
 
 describe('Book Library CDK Stacks (Data & Api)', () => {
   test('Data stack provisions BooksTable and private BookCoversBucket with 1-day incomplete upload cleanup and restricted CORS', () => {
@@ -129,5 +130,50 @@ describe('Book Library CDK Stacks (Data & Api)', () => {
     template.hasOutput('ApiUrl', {});
     template.hasOutput('ApiKeyId', {});
     template.hasOutput('ApiKeyName', {});
+  });
+
+  test('Web stack provisions private S3 bucket, CloudFront distribution, and auto-invalidating BucketDeployment', () => {
+    const app = new cdk.App();
+    cdk.Tags.of(app).add(PROJECT_TAG.key, PROJECT_TAG.value);
+
+    const webStack = new WebStack(app, STACK_NAMES.web, {
+      env: BOOK_LIBRARY_ENV,
+    });
+
+    expect(webStack.region).toBe('eu-central-1');
+
+    const template = Template.fromStack(webStack);
+
+    template.hasResource('AWS::S3::Bucket', {
+      DeletionPolicy: 'Delete',
+      UpdateReplacePolicy: 'Delete',
+      Properties: {
+        PublicAccessBlockConfiguration: {
+          BlockPublicAcls: true,
+          BlockPublicPolicy: true,
+          IgnorePublicAcls: true,
+          RestrictPublicBuckets: true,
+        },
+        Tags: Match.arrayWith([
+          Match.objectLike({ Key: 'aws-cdk:auto-delete-objects', Value: 'true' }),
+          Match.objectLike({ Key: 'project', Value: 'book-library' }),
+        ]),
+      },
+    });
+
+    template.hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: Match.objectLike({
+        DefaultRootObject: 'index.html',
+      }),
+    });
+
+    template.hasResourceProperties('Custom::CDKBucketDeployment', {
+      DistributionPaths: ['/*'],
+      Prune: true,
+    });
+
+    template.hasOutput('WebUrl', {});
+    template.hasOutput('WebBucketName', {});
+    template.hasOutput('DistributionId', {});
   });
 });

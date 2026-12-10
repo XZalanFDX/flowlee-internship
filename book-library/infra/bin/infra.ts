@@ -8,6 +8,7 @@ import {
   resolveAllowedWebOrigins,
 } from '../lib/config';
 import { DataStack } from '../lib/data-stack';
+import { WebStack } from '../lib/web-stack';
 
 const app = new cdk.App();
 
@@ -35,4 +36,13 @@ new ApiStack(app, STACK_NAMES.api, {
   allowedWebOrigins,
   description:
     'Book Library API stack (eu-central-1): 7 endpoint Lambda functions and API Gateway REST API.',
+});
+
+new WebStack(app, STACK_NAMES.web, {
+  env: {
+    account: BOOK_LIBRARY_ENV.account,
+    region: 'eu-central-1',
+  },
+  description:
+    'Book Library Web stack (eu-central-1): Private S3 website bucket and CloudFront distribution.',
 });
