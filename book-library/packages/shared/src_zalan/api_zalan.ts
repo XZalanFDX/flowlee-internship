@@ -38,6 +38,11 @@ export const BOOK_API_ROUTES = {
     template: '/books/{bookId}/cover',
     path: (bookId: string) => `/books/${encodeURIComponent(bookId)}/cover`,
   },
+  chat: {
+    method: 'POST' as const,
+    template: '/chat',
+    path: () => '/chat',
+  },
 } as const;
 
 export type BookApiEndpointKey = keyof typeof BOOK_API_ROUTES;

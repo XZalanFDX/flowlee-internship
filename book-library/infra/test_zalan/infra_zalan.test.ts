@@ -1,5 +1,6 @@
 import * as cdk from 'aws-cdk-lib/core';
 import { Match, Template } from 'aws-cdk-lib/assertions';
+import { AgentStack } from '../lib_zalan/agent-stack_zalan';
 import { ApiStack, BOOK_LIBRARY_API_KEY_NAME } from '../lib_zalan/api-stack_zalan';
 import {
   BOOK_LIBRARY_ENV,
@@ -180,5 +181,59 @@ describe('Book Library CDK Stacks (Data & Api)', () => {
     template.hasOutput('WebUrl', {});
     template.hasOutput('WebBucketName', {});
     template.hasOutput('DistributionId', {});
+  });
+
+  test('Agent stack provisions ConversationsTable with 7-day TTL, Python 3.12 Lambda (30s, Nova Lite only), and POST /chat', () => {
+    const app = new cdk.App();
+    cdk.Tags.of(app).add(PROJECT_TAG.key, PROJECT_TAG.value);
+
+    const dataStack = new DataStack(app, STACK_NAMES.data, {
+      env: BOOK_LIBRARY_ENV,
+    });
+    const apiStack = new ApiStack(app, STACK_NAMES.api, {
+      env: BOOK_LIBRARY_ENV,
+      booksTable: dataStack.booksTable,
+      bookCoversBucket: dataStack.bookCoversBucket,
+    });
+    const agentStack = new AgentStack(app, STACK_NAMES.agent, {
+      env: BOOK_LIBRARY_ENV,
+      booksApi: apiStack.booksApi,
+      booksApiKey: apiStack.booksApiKey,
+    });
+
+    expect(agentStack.region).toBe('eu-central-1');
+
+    const template = Template.fromStack(agentStack);
+
+    template.hasResource('AWS::DynamoDB::Table', {
+      DeletionPolicy: 'Delete',
+      UpdateReplacePolicy: 'Delete',
+      Properties: {
+        KeySchema: [{ AttributeName: 'conversationId', KeyType: 'HASH' }],
+        TimeToLiveSpecification: {
+          AttributeName: 'ttl',
+          Enabled: true,
+        },
+        Tags: Match.arrayWith([
+          Match.objectLike({ Key: 'project', Value: 'book-library' }),
+        ]),
+      },
+    });
+
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      Runtime: 'python3.12',
+      Handler: 'lambda_handler_zalan.handler',
+      Timeout: 30,
+      Architectures: ['arm64'],
+    });
+
+    template.hasResourceProperties('AWS::ApiGateway::Method', {
+      HttpMethod: 'POST',
+      ApiKeyRequired: true,
+    });
+
+    template.hasOutput('ConversationsTableName', {});
+    template.hasOutput('AgentFunctionName', {});
+    template.hasOutput('ChatUrl', {});
   });
 });

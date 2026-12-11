@@ -3,6 +3,8 @@ import {
   type ApiErrorResponse,
   type Book,
   type BookResponse,
+  type ChatRequest,
+  type ChatResponse,
   type CoverUploadLinkResponse,
   type CoverUploadRequest,
   type CoverViewLinkResponse,
@@ -248,4 +250,13 @@ export async function uploadCoverToUrl(
   if (!response.ok) {
     throw await parseApiError(response);
   }
+}
+
+export async function sendChatMessage(
+  input: ChatRequest
+): Promise<ChatResponse> {
+  return requestJson<ChatResponse>(BOOK_API_ROUTES.chat.path(), {
+    method: BOOK_API_ROUTES.chat.method,
+    body: input,
+  });
 }

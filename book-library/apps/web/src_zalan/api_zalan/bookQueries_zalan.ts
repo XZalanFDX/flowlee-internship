@@ -5,6 +5,8 @@ import {
 } from '@tanstack/react-query';
 import type {
   Book,
+  ChatRequest,
+  ChatResponse,
   CoverUploadLinkResponse,
   CoverUploadRequest,
   CoverViewLinkResponse,
@@ -20,6 +22,7 @@ import {
   getCoverViewUrl,
   listBooks,
   requestCoverUpload,
+  sendChatMessage,
   updateBook,
   uploadCoverToUrl,
 } from './booksApi_zalan';
@@ -134,6 +137,17 @@ export function useUploadBookCover() {
       queryClient.invalidateQueries({ queryKey: bookKeys.detail(bookId) });
       queryClient.invalidateQueries({ queryKey: bookKeys.cover(bookId) });
       queryClient.invalidateQueries({ queryKey: bookKeys.lists() });
+    },
+  });
+}
+
+export function useSendChatMessage() {
+  const queryClient = useQueryClient();
+
+  return useMutation<ChatResponse, BookApiError, ChatRequest>({
+    mutationFn: (input) => sendChatMessage(input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: bookKeys.all });
     },
   });
 }

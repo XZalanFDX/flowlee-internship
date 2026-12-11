@@ -3,12 +3,14 @@ import {
   BOOK_LIMITS,
   BOOK_STATUSES,
   validateBook,
+  validateChatRequest,
   validateCoverUploadRequest,
   type ApiErrorStatus,
   type BadRequestErrorResponse,
   type Book,
   type BookResponse,
   type BookStatus,
+  type ChatResponse,
   type CoverUploadLinkResponse,
   type CoverViewLinkResponse,
   type ListBooksResponse,
@@ -373,6 +375,68 @@ export const handlers = [
     const body: CoverViewLinkResponse = {
       viewUrl,
       expiresInSeconds: 300,
+    };
+    return HttpResponse.json(body, { status: 200 });
+  }),
+
+  http.post(buildRoutePattern('/chat'), async ({ request }) => {
+    await waitMockDelay();
+    if (forceErrorEnabled) {
+      return createForcedErrorResponse();
+    }
+
+    let payload: unknown;
+    try {
+      payload = await request.json();
+    } catch {
+      return badRequestResponse('Invalid JSON body', ['request body must be valid JSON']);
+    }
+
+    const validation = validateChatRequest(payload);
+    if (!validation.isValid) {
+      return badRequestResponse(
+        'Validation failed',
+        validation.errors,
+        validation.fieldErrors
+      );
+    }
+
+    const { message, conversationId } = payload as {
+      message: string;
+      conversationId?: string;
+    };
+    const normalized = message.toLowerCase();
+    const resolvedConversationId = conversationId ?? crypto.randomUUID();
+
+    let answer =
+      'I can help you manage your book library—try asking me to list your books, add a new book, or check what you are reading.';
+
+    if (normalized.includes('list') || normalized.includes('reading')) {
+      const reading = booksStore.filter((b) => b.status === 'reading');
+      answer =
+        reading.length > 0
+          ? `You are currently reading: ${reading.map((b) => `"${b.title}" by ${b.author}`).join(', ')}.`
+          : 'You have no books marked as "reading" right now.';
+    } else if (normalized.includes('add')) {
+      const now = new Date().toISOString();
+      const mockBook: Book = {
+        bookId: crypto.randomUUID(),
+        title: 'The Pragmatic Programmer',
+        author: 'David Thomas & Andrew Hunt',
+        status: 'to_read',
+        notes: 'Added via mock assistant',
+        createdAt: now,
+        updatedAt: now,
+      };
+      booksStore.push(mockBook);
+      answer = `Added "${mockBook.title}" by ${mockBook.author} to your library (status: to_read).`;
+    } else if (normalized.includes('hello') || normalized.includes('hi')) {
+      answer = `Hello! You currently have ${booksStore.length} books in your library. How can I help?`;
+    }
+
+    const body: ChatResponse = {
+      answer,
+      conversationId: resolvedConversationId,
     };
     return HttpResponse.json(body, { status: 200 });
   }),

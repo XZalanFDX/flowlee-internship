@@ -72,6 +72,25 @@ export const en = {
     closeAriaLabel: 'Close dialog',
     charCount: (current: number, max: number) => `${current}/${max}`,
   },
+  chat: {
+    openButton: 'Ask assistant',
+    closeButton: 'Close',
+    closeAriaLabel: 'Close assistant panel',
+    title: 'Book assistant',
+    subtitle: 'Ask about your library or manage books.',
+    newChatButton: 'New chat',
+    emptyPrompt:
+      'Ask me what you are reading, add a book, update a status, or get a book recommendation.',
+    inputLabel: 'Message to book assistant',
+    inputPlaceholder: 'Ask about your books...',
+    sendButton: 'Send',
+    thinkingLabel: 'Assistant is thinking...',
+    errorTitle: 'Could not reach the assistant',
+    tryAgainButton: 'Try again',
+    userRoleLabel: 'You',
+    assistantRoleLabel: 'Assistant',
+    charCount: (current: number, max: number) => `${current}/${max}`,
+  },
 } as const;
 
 export type AppMessages = typeof en;

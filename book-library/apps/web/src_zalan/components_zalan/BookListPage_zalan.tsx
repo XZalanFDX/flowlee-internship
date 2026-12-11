@@ -7,6 +7,7 @@ import { BookCard } from './BookCard_zalan';
 import { BookFormModal } from './BookFormModal_zalan';
 import { BookListControls, type StatusFilter } from './BookListControls_zalan';
 import { BookListSkeleton } from './BookListSkeleton_zalan';
+import { ChatPanel } from './ChatPanel_zalan';
 import { Button } from './ui_zalan/Button_zalan';
 
 export function BookListPage() {
@@ -14,6 +15,7 @@ export function BookListPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
+  const [isChatOpen, setIsChatOpen] = useState(false);
 
   const booksQuery = useBooks({
     status: statusFilter === 'all' ? undefined : statusFilter,
@@ -51,33 +53,46 @@ export function BookListPage() {
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-slate-50">
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-        <header className="mb-8 flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-6">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-              {en.app.title}
-            </h1>
-            <p className="mt-1 text-sm text-slate-700">{en.app.subtitle}</p>
-          </div>
+      <div
+        className={`mx-auto px-4 py-6 sm:px-6 sm:py-8 lg:px-8 ${
+          isChatOpen ? 'max-w-7xl' : 'max-w-6xl'
+        }`}
+      >
+        <div className={isChatOpen ? 'lg:flex lg:items-start lg:gap-6' : ''}>
+          <main className="min-w-0 flex-1">
+            <header className="mb-8 flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-6">
+              <div className="min-w-0">
+                <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+                  {en.app.title}
+                </h1>
+                <p className="mt-1 text-sm text-slate-700">{en.app.subtitle}</p>
+              </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {booksQuery.isFetching && !booksQuery.isLoading && (
-              <span className="rounded-full bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-800">
-                {en.bookList.refreshingLabel}
-              </span>
-            )}
-            {appConfig.useMock && (
-              <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-900">
-                {en.app.mockModeBadge}
-              </span>
-            )}
-            {appConfig.mockForceError && (
-              <span className="rounded-full bg-rose-100 px-3 py-1 text-xs font-semibold text-rose-900">
-                {en.app.forceErrorBadge}
-              </span>
-            )}
-          </div>
-        </header>
+              <div className="flex flex-wrap items-center gap-2">
+                {booksQuery.isFetching && !booksQuery.isLoading && (
+                  <span className="rounded-full bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-800">
+                    {en.bookList.refreshingLabel}
+                  </span>
+                )}
+                {appConfig.useMock && (
+                  <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-900">
+                    {en.app.mockModeBadge}
+                  </span>
+                )}
+                {appConfig.mockForceError && (
+                  <span className="rounded-full bg-rose-100 px-3 py-1 text-xs font-semibold text-rose-900">
+                    {en.app.forceErrorBadge}
+                  </span>
+                )}
+                <Button
+                  variant={isChatOpen ? 'secondary' : 'primary'}
+                  onClick={() => setIsChatOpen((prev) => !prev)}
+                  aria-expanded={isChatOpen}
+                >
+                  {isChatOpen ? en.chat.closeButton : en.chat.openButton}
+                </Button>
+              </div>
+            </header>
 
         <section
           aria-label={en.controls.sectionAriaLabel}
@@ -153,6 +168,13 @@ export function BookListPage() {
             </div>
           )}
         </section>
+          </main>
+
+          <ChatPanel
+            isOpen={isChatOpen}
+            onClose={() => setIsChatOpen(false)}
+          />
+        </div>
       </div>
 
       {isModalOpen && (
