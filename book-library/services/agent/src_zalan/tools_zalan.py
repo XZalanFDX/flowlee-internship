@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import threading
 from typing import Any
 from urllib.parse import quote
 
@@ -14,15 +15,16 @@ AUTHOR_MAX_LEN = 200
 NOTES_MAX_LEN = 2000
 REQUEST_TIMEOUT_SECONDS = 10.0
 
-_HTTP_CLIENT: httpx.Client | None = None
+_THREAD_LOCAL = threading.local()
 
 
 def _get_http_client() -> httpx.Client:
-    """Reuse a persistent HTTP client across tool calls in the same process."""
-    global _HTTP_CLIENT
-    if _HTTP_CLIENT is None or _HTTP_CLIENT.is_closed:
-        _HTTP_CLIENT = httpx.Client(timeout=REQUEST_TIMEOUT_SECONDS)
-    return _HTTP_CLIENT
+    """Reuse a thread-local persistent HTTP client across tool calls."""
+    client: httpx.Client | None = getattr(_THREAD_LOCAL, "client", None)
+    if client is None or client.is_closed:
+        client = httpx.Client(timeout=REQUEST_TIMEOUT_SECONDS)
+        _THREAD_LOCAL.client = client
+    return client
 
 
 def _error_result(message: str, status_code: int | None = None) -> dict[str, Any]:
