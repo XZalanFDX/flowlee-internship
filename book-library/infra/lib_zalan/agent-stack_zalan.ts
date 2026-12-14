@@ -55,7 +55,7 @@ export class AgentStack extends BookLibraryBaseStack {
       architecture: lambda.Architecture.ARM_64,
       handler: 'lambda_handler_zalan.handler',
       timeout: cdk.Duration.seconds(30),
-      memorySize: 512,
+      memorySize: 1024,
       logGroup: agentLogGroup,
       environment: {
         CONVERSATIONS_TABLE_NAME: this.conversationsTable.tableName,

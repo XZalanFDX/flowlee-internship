@@ -81,6 +81,11 @@ export const en = {
     newChatButton: 'New chat',
     emptyPrompt:
       'Ask me what you are reading, add a book, update a status, or get a book recommendation.',
+    quickPrompts: [
+      'What am I reading?',
+      'List all my books',
+      'Recommend a book',
+    ],
     inputLabel: 'Message to book assistant',
     inputPlaceholder: 'Ask about your books...',
     sendButton: 'Send',

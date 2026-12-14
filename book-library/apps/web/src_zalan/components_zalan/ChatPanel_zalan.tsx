@@ -86,8 +86,27 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
             conversationId: activeConversationId,
           });
         },
+        onSettled: () => {
+          requestAnimationFrame(() => inputRef.current?.focus());
+        },
       }
     );
+  };
+
+  const handleQuickPrompt = (prompt: string) => {
+    if (chatMutation.isPending) {
+      return;
+    }
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: crypto.randomUUID(),
+        role: 'user',
+        text: prompt,
+      },
+    ]);
+    setDraft('');
+    sendMessage(prompt, conversationId);
   };
 
   const handleSubmit = (event?: FormEvent) => {
@@ -184,8 +203,20 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
         className="flex-1 space-y-3 overflow-y-auto px-4 py-4"
       >
         {messages.length === 0 && !chatMutation.isPending && !failedPayload && (
-          <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
-            {en.chat.emptyPrompt}
+          <div className="space-y-3 rounded-xl border border-dashed border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+            <p>{en.chat.emptyPrompt}</p>
+            <div className="flex flex-wrap gap-2">
+              {en.chat.quickPrompts.map((prompt) => (
+                <button
+                  key={prompt}
+                  type="button"
+                  onClick={() => handleQuickPrompt(prompt)}
+                  className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+                >
+                  {prompt}
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
@@ -214,8 +245,13 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
 
         {chatMutation.isPending && (
           <div className="flex items-start">
-            <div className="rounded-2xl bg-slate-100 px-3.5 py-2.5 text-sm font-medium text-slate-700">
-              {en.chat.thinkingLabel}
+            <div className="inline-flex items-center gap-2 rounded-2xl bg-slate-100 px-3.5 py-2.5 text-sm font-medium text-slate-700">
+              <span className="inline-flex items-center gap-1" aria-hidden="true">
+                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-indigo-600 [animation-delay:-0.2s]" />
+                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-indigo-600 [animation-delay:-0.1s]" />
+                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-indigo-600" />
+              </span>
+              <span>{en.chat.thinkingLabel}</span>
             </div>
           </div>
         )}

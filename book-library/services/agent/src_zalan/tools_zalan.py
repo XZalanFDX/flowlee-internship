@@ -14,6 +14,16 @@ AUTHOR_MAX_LEN = 200
 NOTES_MAX_LEN = 2000
 REQUEST_TIMEOUT_SECONDS = 10.0
 
+_HTTP_CLIENT: httpx.Client | None = None
+
+
+def _get_http_client() -> httpx.Client:
+    """Reuse a persistent HTTP client across tool calls in the same process."""
+    global _HTTP_CLIENT
+    if _HTTP_CLIENT is None or _HTTP_CLIENT.is_closed:
+        _HTTP_CLIENT = httpx.Client(timeout=REQUEST_TIMEOUT_SECONDS)
+    return _HTTP_CLIENT
+
 
 def _error_result(message: str, status_code: int | None = None) -> dict[str, Any]:
     result: dict[str, Any] = {"error": True, "message": message}
@@ -60,14 +70,14 @@ def _request_api(
 
     url = f"{cfg.api_url}{path}"
     try:
-        with httpx.Client(timeout=REQUEST_TIMEOUT_SECONDS) as client:
-            response = client.request(
-                method=method,
-                url=url,
-                headers=headers,
-                params=params,
-                json=json_body,
-            )
+        client = _get_http_client()
+        response = client.request(
+            method=method,
+            url=url,
+            headers=headers,
+            params=params,
+            json=json_body,
+        )
     except httpx.RequestError as exc:
         return False, _error_result(f"Network error contacting backend: {exc}")
 
