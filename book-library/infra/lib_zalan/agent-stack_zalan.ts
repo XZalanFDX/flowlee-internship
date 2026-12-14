@@ -42,7 +42,8 @@ export class AgentStack extends BookLibraryBaseStack {
 
     const agentDir = path.resolve(__dirname, '../../services/agent');
     const agentSrcDir = path.join(agentDir, 'src_zalan');
-    const pipBin = path.join(agentDir, '.venv/bin/pip');
+    const venvPython = path.join(agentDir, '.venv/bin/python3');
+    const pythonBin = fs.existsSync(venvPython) ? venvPython : 'python3';
     const requirementsFile = path.join(agentDir, 'requirements.txt');
 
     const agentLogGroup = new logs.LogGroup(this, 'AgentChatFunctionLogs', {
@@ -70,8 +71,10 @@ export class AgentStack extends BookLibraryBaseStack {
           local: {
             tryBundle(outputDir: string): boolean {
               execFileSync(
-                pipBin,
+                pythonBin,
                 [
+                  '-m',
+                  'pip',
                   'install',
                   '--quiet',
                   '--target',
